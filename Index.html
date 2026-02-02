@@ -1,0 +1,95 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AbsoluteChessGuide</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard.js/1.0.0/css/chessboard.min.css" />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    h1 { margin-bottom: 10px; }
+    #board { width: 320px; max-width: 90vw; margin: 15px 0; }
+    .panel {
+      max-width: 500px;
+      width: 100%;
+      background: #020617;
+      border-radius: 12px;
+      padding: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    }
+    button {
+      background: #22c55e;
+      color: #022c22;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { opacity: .9; }
+    #moves { margin-top: 10px; line-height: 1.5; }
+    .note {
+      font-size: 0.85rem;
+      opacity: 0.8;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>AbsoluteChessGuide</h1>
+  <p>Interactive chess positions for learning & understanding (not cheating).</p>  <div id="board"></div>  <div class="panel">
+    <button onclick="analyzePosition()">Analyze Position</button>
+    <div id="moves">Place pieces freely, then analyze.</div>
+    <div class="note">
+      Tip: You can set up scenarios like <b>Rook on b5</b> vs <b>King on b6</b> to study winning ideas.
+    </div>
+  </div>  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.13.4/chess.min.js"></script>  <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard.js/1.0.0/js/chessboard.min.js"></script>  <script src="https://cdn.jsdelivr.net/npm/stockfish@16.0.0/stockfish.js"></script>  <script>
+    const game = new Chess();
+
+    const board = Chessboard('board', {
+      draggable: true,
+      position: 'empty',
+      dropOffBoard: 'trash',
+      sparePieces: true,
+      onDrop: onDrop
+    });
+
+    function onDrop(source, target, piece) {
+      game.clear();
+      const position = board.position();
+      for (const square in position) {
+        game.put({ type: position[square][1].toLowerCase(), color: position[square][0] === 'w' ? 'w' : 'b' }, square);
+      }
+    }
+
+    const engine = Stockfish();
+
+    function analyzePosition() {
+      if (!game.validate_fen(game.fen())) {
+        document.getElementById('moves').innerText = 'Invalid position.';
+        return;
+      }
+
+      document.getElementById('moves').innerText = 'Analyzing best moves…';
+
+      engine.postMessage('uci');
+      engine.postMessage('position fen ' + game.fen());
+      engine.postMessage('go depth 12');
+    }
+
+    engine.onmessage = function (event) {
+      const line = event.data;
+      if (line.startsWith('bestmove')) {
+        const move = line.split(' ')[1];
+        document.getElementById('moves').innerHTML = `Best move suggested:<br><b>${move}</b><br><small>Use this to understand winning ideas, not for live games.</small>`;
+      }
+    };
+  </script></body>
+</html>
